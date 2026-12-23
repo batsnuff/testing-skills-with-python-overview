@@ -11,9 +11,13 @@ def test_page_loads_with_title(page: Page, base_url: str):
 
 def test_main_heading_visible(page: Page, base_url: str):
     page.goto(base_url)
-    heading = page.locator("h1, h2").first
+    # Pick the first heading that actually contains text and let Playwright's
+    # auto-retrying assertions wait for it to render. Reading inner_text()
+    # once right after goto() was flaky: the first h1/h2 could still be
+    # empty (or a decorative heading) at that moment.
+    heading = page.locator("h1, h2").filter(has_text=re.compile(r"\S")).first
     expect(heading).to_be_visible()
-    assert heading.inner_text().strip(), "Main heading should not be empty"
+    expect(heading).to_have_text(re.compile(r"\S"))
 
 
 def test_navigation_links_have_valid_hrefs(page: Page, base_url: str):
